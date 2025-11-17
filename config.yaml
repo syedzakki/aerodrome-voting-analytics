@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=./node_modules/envio/evm.schema.json
+name: aerodrome-voting
+description: Index Aerodrome voting transactions on Base mainnet
+networks:
+- id: 8453
+  start_block: 30000000  # Start from block 30000000
+  rpc: ${BASE_RPC_URL}
+  hypersync_config:
+    url: ${HYPERSYNC_URL}
+  contracts:
+  - name: Voter
+    address:
+    - 0x16613524e02ad97eDfeF371bC883F2F5d6C480A5
+    handler: src/EventHandlers.ts
+    events:
+    - event: Abstained(address indexed voter, address indexed pool, uint256 indexed tokenId, uint256 weight, uint256 totalWeight, uint256 timestamp)
+      field_selection:
+        transaction_fields:
+          - hash
+    - event: DistributeReward(address indexed sender, address indexed gauge, uint256 amount)
+      field_selection:
+        transaction_fields:
+          - hash
+    - event: GaugeCreated(address indexed poolFactory, address indexed votingRewardsFactory, address indexed gaugeFactory, address pool, address bribeVotingReward, address feeVotingReward, address gauge, address creator)
+      field_selection:
+        transaction_fields:
+          - hash
+    - event: GaugeKilled(address indexed gauge)
+      field_selection:
+        transaction_fields:
+          - hash
+    - event: GaugeRevived(address indexed gauge)
+      field_selection:
+        transaction_fields:
+          - hash
+    - event: NotifyReward(address indexed sender, address indexed reward, uint256 amount)
+      field_selection:
+        transaction_fields:
+          - hash
+    - event: Voted(address indexed voter, address indexed pool, uint256 indexed tokenId, uint256 weight, uint256 totalWeight, uint256 timestamp)
+      field_selection:
+        transaction_fields:
+          - hash
+    - event: WhitelistNFT(address indexed whitelister, uint256 indexed tokenId, bool indexed _bool)
+      field_selection:
+        transaction_fields:
+          - hash
+    - event: WhitelistToken(address indexed whitelister, address indexed token, bool indexed _bool)
+      field_selection:
+        transaction_fields:
+          - hash
+unordered_multichain_mode: true
+preload_handlers: true

@@ -1,0 +1,634 @@
+# Aerodrome Voting Analytics - GraphQL Queries Repository
+# Use these queries to power your voting analytics dashboard
+
+# ============================================================================
+# USER ANALYTICS
+# ============================================================================
+
+# Get user complete profile with all voting activity
+query GetUserProfile($userId: String!) {
+  user: User(where: {id: {_eq: $userId}}) {
+    id
+    address
+    createdAt
+    updatedAt
+  }
+  
+  totalVotes: Vote_aggregate(where: {user_id: {_eq: $userId}}) {
+    aggregate {
+      count
+      sum { weight }
+      avg { weight }
+      max { timestamp blockNumber weight }
+      min { timestamp blockNumber }
+    }
+  }
+  
+  positiveVotes: Vote_aggregate(
+    where: {user_id: {_eq: $userId}, direction: {_eq: 1}}
+  ) {
+    aggregate {
+      count
+      sum { weight }
+    }
+  }
+  
+  negativeVotes: Vote_aggregate(
+    where: {user_id: {_eq: $userId}, direction: {_eq: -1}}
+  ) {
+    aggregate {
+      count
+      sum { weight }
+    }
+  }
+  
+  gaugeBreakdown: VoteAggregate(
+    where: {user_id: {_eq: $userId}}
+    order_by: {voteCount: desc}
+  ) {
+    gauge_id
+    voteCount
+    totalWeight
+    latestVoteAt
+  }
+  
+  recentActivity: Vote(
+    where: {user_id: {_eq: $userId}}
+    order_by: {timestamp: desc}
+    limit: 20
+  ) {
+    id
+    gauge_id
+    weight
+    direction
+    timestamp
+    txHash
+    blockNumber
+  }
+}
+
+# Get top voters by total vote count
+query GetTopVoters($limit: Int!) {
+  VoteAggregate(
+    order_by: {voteCount: desc}
+    limit: $limit
+  ) {
+    user_id
+    gauge_id
+    voteCount
+    totalWeight
+    latestVoteAt
+  }
+}
+
+# Get top voters by total weight (voting power)
+query GetTopVotersByWeight($limit: Int!) {
+  VoteAggregate(
+    order_by: {totalWeight: desc}
+    limit: $limit
+  ) {
+    user_id
+    gauge_id
+    totalWeight
+    voteCount
+    latestVoteAt
+  }
+}
+
+# Get users with most active voting (recent activity)
+query GetMostActiveVoters($limit: Int!, $timeThreshold: bigint!) {
+  VoteAggregate(
+    where: {latestVoteAt: {_gte: $timeThreshold}}
+    order_by: {voteCount: desc}
+    limit: $limit
+  ) {
+    user_id
+    voteCount
+    totalWeight
+    latestVoteAt
+  }
+}
+
+# Get user voting timeline
+query GetUserVotingTimeline($userId: String!, $startTime: bigint!, $endTime: bigint!) {
+  Vote(
+    where: {
+      user_id: {_eq: $userId}
+      timestamp: {_gte: $startTime, _lte: $endTime}
+    }
+    order_by: {timestamp: asc}
+  ) {
+    id
+    gauge_id
+    weight
+    direction
+    timestamp
+    blockNumber
+    txHash
+  }
+}
+
+# ============================================================================
+# GAUGE ANALYTICS
+# ============================================================================
+
+# Get gauge complete profile
+query GetGaugeProfile($gaugeId: String!) {
+  gauge: Gauge(where: {id: {_eq: $gaugeId}}) {
+    id
+    address
+    totalWeight
+    pool_id
+    createdAt
+    updatedAt
+  }
+  
+  pool: Pool(where: {id: {_eq: $gaugeId}}) {
+    id
+    address
+    symbol
+    token0
+    token1
+  }
+  
+  voteStats: Vote_aggregate(where: {gauge_id: {_eq: $gaugeId}}) {
+    aggregate {
+      count
+      sum { weight }
+      avg { weight }
+      max { timestamp blockNumber }
+      min { timestamp blockNumber }
+    }
+  }
+  
+  uniqueVoters: VoteAggregate(
+    where: {gauge_id: {_eq: $gaugeId}}
+    order_by: {totalWeight: desc}
+  ) {
+    user_id
+    voteCount
+    totalWeight
+    latestVoteAt
+  }
+  
+  recentVotes: Vote(
+    where: {gauge_id: {_eq: $gaugeId}}
+    order_by: {timestamp: desc}
+    limit: 20
+  ) {
+    id
+    user_id
+    weight
+    direction
+    timestamp
+    txHash
+    blockNumber
+  }
+  
+  bribes: Bribe(
+    where: {gauge_id: {_eq: $gaugeId}}
+    order_by: {timestamp: desc}
+    limit: 20
+  ) {
+    id
+    token
+    amount
+    action
+    depositor
+    claimer
+    timestamp
+    txHash
+  }
+}
+
+# Get top gauges by total weight
+query GetTopGaugesByWeight($limit: Int!) {
+  Gauge(
+    order_by: {totalWeight: desc}
+    limit: $limit
+  ) {
+    id
+    address
+    totalWeight
+    pool_id
+    createdAt
+    updatedAt
+  }
+}
+
+# Get top gauges by number of voters
+query GetTopGaugesByVoters($limit: Int!) {
+  VoteAggregate(
+    order_by: {voteCount: desc}
+    limit: $limit
+  ) {
+    gauge_id
+    voteCount
+    totalWeight
+    latestVoteAt
+  }
+}
+
+# Get gauges with most activity (recent votes)
+query GetMostActiveGauges($limit: Int!, $timeThreshold: bigint!) {
+  Vote(
+    where: {timestamp: {_gte: $timeThreshold}}
+    order_by: {timestamp: desc}
+    limit: 1000
+  ) {
+    gauge_id
+    timestamp
+  }
+}
+
+# Get gauge voting trends over time
+query GetGaugeVotingTrends($gaugeId: String!, $startTime: bigint!, $endTime: bigint!) {
+  Vote(
+    where: {
+      gauge_id: {_eq: $gaugeId}
+      timestamp: {_gte: $startTime, _lte: $endTime}
+    }
+    order_by: {timestamp: asc}
+  ) {
+    id
+    weight
+    direction
+    timestamp
+    blockNumber
+  }
+}
+
+# ============================================================================
+# VOTING TRENDS & PATTERNS
+# ============================================================================
+
+# Get voting activity over time (daily/hourly aggregation)
+query GetVotingActivityOverTime($startTime: bigint!, $endTime: bigint!) {
+  Vote(
+    where: {
+      timestamp: {_gte: $startTime, _lte: $endTime}
+    }
+    order_by: {timestamp: asc}
+  ) {
+    timestamp
+    weight
+    direction
+    gauge_id
+    user_id
+  }
+}
+
+# Get voting volume by day
+query GetDailyVotingVolume($startTime: bigint!, $endTime: bigint!) {
+  Vote(
+    where: {
+      timestamp: {_gte: $startTime, _lte: $endTime}
+    }
+    order_by: {timestamp: asc}
+  ) {
+    timestamp
+    weight
+    direction
+  }
+}
+
+# Get unique voters count over time
+query GetUniqueVotersOverTime($startTime: bigint!, $endTime: bigint!) {
+  Vote(
+    where: {
+      timestamp: {_gte: $startTime, _lte: $endTime}
+    }
+    order_by: {timestamp: asc}
+  ) {
+    timestamp
+    user_id
+  }
+}
+
+# Get voting power distribution
+query GetVotingPowerDistribution {
+  VoteAggregate(
+    order_by: {totalWeight: desc}
+    limit: 1000
+  ) {
+    user_id
+    gauge_id
+    totalWeight
+    voteCount
+  }
+}
+
+# ============================================================================
+# BRIBE ANALYTICS
+# ============================================================================
+
+# Get bribe statistics for a gauge
+query GetGaugeBribeStats($gaugeId: String!) {
+  deposits: Bribe_aggregate(
+    where: {gauge_id: {_eq: $gaugeId}, action: {_eq: "deposit"}}
+  ) {
+    aggregate {
+      count
+      sum { amount }
+      max { timestamp amount }
+      min { timestamp }
+    }
+  }
+  
+  claims: Bribe_aggregate(
+    where: {gauge_id: {_eq: $gaugeId}, action: {_eq: "claim"}}
+  ) {
+    aggregate {
+      count
+      sum { amount }
+      max { timestamp amount }
+      min { timestamp }
+    }
+  }
+  
+  recentBribes: Bribe(
+    where: {gauge_id: {_eq: $gaugeId}}
+    order_by: {timestamp: desc}
+    limit: 50
+  ) {
+    id
+    token
+    amount
+    action
+    depositor
+    claimer
+    timestamp
+    txHash
+  }
+}
+
+# Get top gauges by bribe deposits
+query GetTopGaugesByBribes($limit: Int!) {
+  Bribe_aggregate(
+    where: {action: {_eq: "deposit"}}
+  ) {
+    nodes {
+      gauge_id
+      amount
+      token
+      timestamp
+    }
+  }
+}
+
+# Get bribe activity over time
+query GetBribeActivityOverTime($startTime: bigint!, $endTime: bigint!) {
+  Bribe(
+    where: {
+      timestamp: {_gte: $startTime, _lte: $endTime}
+    }
+    order_by: {timestamp: asc}
+  ) {
+    id
+    gauge_id
+    token
+    amount
+    action
+    timestamp
+  }
+}
+
+# ============================================================================
+# TRANSACTION ANALYSIS
+# ============================================================================
+
+# Get transaction details
+query GetTransactionDetails($txHash: String!) {
+  votes: Vote(
+    where: {txHash: {_eq: $txHash}}
+    order_by: {logIndex: asc}
+  ) {
+    id
+    user_id
+    gauge_id
+    weight
+    direction
+    timestamp
+    blockNumber
+    logIndex
+  }
+  
+  bribes: Bribe(
+    where: {txHash: {_eq: $txHash}}
+    order_by: {logIndex: asc}
+  ) {
+    id
+    gauge_id
+    token
+    amount
+    action
+    timestamp
+    blockNumber
+    logIndex
+  }
+  
+  attachments: GaugeAttachment(
+    where: {txHash: {_eq: $txHash}}
+    order_by: {logIndex: asc}
+  ) {
+    id
+    user_id
+    gauge_id
+    action
+    timestamp
+    blockNumber
+    logIndex
+  }
+}
+
+# Get user's recent transactions
+query GetUserRecentTransactions($userId: String!, $limit: Int!) {
+  Vote(
+    where: {user_id: {_eq: $userId}}
+    order_by: {timestamp: desc}
+    limit: $limit
+  ) {
+    txHash
+    timestamp
+    blockNumber
+    gauge_id
+    weight
+    direction
+  }
+}
+
+# ============================================================================
+# COMPARATIVE ANALYTICS
+# ============================================================================
+
+# Compare multiple users
+query CompareUsers($userIds: [String!]!) {
+  users: User(where: {id: {_in: $userIds}}) {
+    id
+    address
+    createdAt
+  }
+  
+  voteStats: VoteAggregate(where: {user_id: {_in: $userIds}}) {
+    user_id
+    gauge_id
+    voteCount
+    totalWeight
+    latestVoteAt
+  }
+}
+
+# Compare multiple gauges
+query CompareGauges($gaugeIds: [String!]!) {
+  gauges: Gauge(where: {id: {_in: $gaugeIds}}) {
+    id
+    address
+    totalWeight
+    pool_id
+  }
+  
+  voteStats: Vote_aggregate(where: {gauge_id: {_in: $gaugeIds}}) {
+    nodes {
+      gauge_id
+      weight
+      direction
+      timestamp
+    }
+  }
+}
+
+# ============================================================================
+# DASHBOARD SUMMARY QUERIES
+# ============================================================================
+
+# Get dashboard overview
+query GetDashboardOverview {
+  totalUsers: User_aggregate {
+    aggregate {
+      count
+    }
+  }
+  
+  totalGauges: Gauge_aggregate {
+    aggregate {
+      count
+      sum { totalWeight }
+    }
+  }
+  
+  totalVotes: Vote_aggregate {
+    aggregate {
+      count
+      sum { weight }
+    }
+  }
+  
+  totalBribes: Bribe_aggregate {
+    aggregate {
+      count
+      sum { amount }
+    }
+  }
+  
+  recentVotes: Vote(
+    order_by: {timestamp: desc}
+    limit: 10
+  ) {
+    id
+    user_id
+    gauge_id
+    weight
+    timestamp
+    txHash
+  }
+  
+  topGauges: Gauge(
+    order_by: {totalWeight: desc}
+    limit: 10
+  ) {
+    id
+    address
+    totalWeight
+  }
+}
+
+# Get platform statistics
+query GetPlatformStats {
+  stats: Vote_aggregate {
+    aggregate {
+      count
+      sum { weight }
+      avg { weight }
+      max { timestamp blockNumber }
+      min { timestamp blockNumber }
+    }
+  }
+  
+  uniqueVoters: VoteAggregate_aggregate {
+    aggregate {
+      count
+    }
+  }
+  
+  activeGauges: Gauge_aggregate(
+    where: {totalWeight: {_gt: "0"}}
+  ) {
+    aggregate {
+      count
+    }
+  }
+}
+
+# ============================================================================
+# SEARCH & DISCOVERY
+# ============================================================================
+
+# Search users by address pattern
+query SearchUsers($searchPattern: String!) {
+  User(
+    where: {address: {_ilike: $searchPattern}}
+    limit: 20
+  ) {
+    id
+    address
+    createdAt
+  }
+}
+
+# Search gauges by address pattern
+query SearchGauges($searchPattern: String!) {
+  Gauge(
+    where: {address: {_ilike: $searchPattern}}
+    limit: 20
+  ) {
+    id
+    address
+    totalWeight
+    pool_id
+  }
+}
+
+# Get user voting history with pagination
+query GetUserVotingHistory($userId: String!, $limit: Int!, $offset: Int!) {
+  Vote(
+    where: {user_id: {_eq: $userId}}
+    order_by: {timestamp: desc}
+    limit: $limit
+    offset: $offset
+  ) {
+    id
+    gauge_id
+    weight
+    direction
+    timestamp
+    txHash
+    blockNumber
+  }
+  
+  total: Vote_aggregate(where: {user_id: {_eq: $userId}}) {
+    aggregate {
+      count
+    }
+  }
+}
+

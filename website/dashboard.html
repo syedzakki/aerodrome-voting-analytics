@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aerodrome Voting Analytics</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h1>🗳️ Aerodrome Voting Analytics</h1>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="#dashboard" class="nav-link active">Dashboard</a></li>
+                <li><a href="#current-voting" class="nav-link">Current Voting</a></li>
+                <li><a href="#users" class="nav-link">Top Voters</a></li>
+                <li><a href="#gauges" class="nav-link">Gauges</a></li>
+                <li><a href="#trends" class="nav-link">Trends</a></li>
+                <li><a href="#bribes" class="nav-link">Bribes</a></li>
+                <li><a href="#search" class="nav-link">Search</a></li>
+            </ul>
+            <div class="sync-status">
+                <span id="syncBlockNumber">Syncing...</span>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <!-- Current Voting Page -->
+        <section id="current-voting" class="section">
+            <div class="page-header">
+                <h2>Current Voting Round</h2>
+                <div class="epoch-info">
+                    <span id="currentEpoch">Epoch: -</span>
+                    <span id="epochTimeRemaining">Time remaining: -</span>
+                </div>
+            </div>
+
+            <div class="info-banner">
+                <p>🗳️ <strong>Voting Round:</strong> Voters earn a share of transaction fees and incentives for helping govern how emissions are distributed. Vote weight (veAERO) determines your influence.</p>
+            </div>
+
+            <!-- Voting Power Summary -->
+            <div class="voting-power-summary">
+                <div class="stat-card large">
+                    <div class="stat-icon">⚡</div>
+                    <div class="stat-content">
+                        <h3 id="totalVotingPower">-</h3>
+                        <p>Total Voting Power (veAERO)</p>
+                    </div>
+                </div>
+                <div class="stat-card large">
+                    <div class="stat-icon">✅</div>
+                    <div class="stat-content">
+                        <h3 id="castVotingPower">-</h3>
+                        <p>Votes Cast (veAERO)</p>
+                    </div>
+                </div>
+                <div class="stat-card large">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-content">
+                        <h3 id="votingPowerUsage">-</h3>
+                        <p>Voting Power Usage</p>
+                    </div>
+                </div>
+                <div class="stat-card large">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-content">
+                        <h3 id="activeVoters">-</h3>
+                        <p>Active Voters This Epoch</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Voting Power Progress Bar -->
+            <div class="progress-section">
+                <div class="progress-header">
+                    <span>Voting Power Distribution</span>
+                    <span id="votingPowerPercentage">0%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="votingPowerProgress"></div>
+                </div>
+            </div>
+
+            <!-- Pools List -->
+            <div class="pools-section">
+                <div class="section-header">
+                    <h3>Liquidity Pools for Voting</h3>
+                    <div class="pool-filters">
+                        <input type="text" id="poolSearch" placeholder="Search pools..." class="search-input">
+                        <select id="poolSort" class="filter-select">
+                            <option value="votes">Most Votes</option>
+                            <option value="weight">Highest Weight</option>
+                            <option value="voters">Most Voters</option>
+                            <option value="vapr">Highest vAPR</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="poolsList" class="pools-list"></div>
+            </div>
+
+            <!-- Predictions Section -->
+            <div class="predictions-section">
+                <h3>📈 Voting Predictions & Analysis</h3>
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="current-vs-last">Current vs Last Epoch</button>
+                    <button class="tab-btn" data-tab="non-voters">Non-Voter Analysis</button>
+                    <button class="tab-btn" data-tab="projections">VAPR Projections</button>
+                </div>
+
+                <!-- Current vs Last Epoch -->
+                <div id="current-vs-last" class="tab-content active">
+                    <div id="currentVsLastContent" class="tab-panel"></div>
+                </div>
+
+                <!-- Non-Voter Analysis -->
+                <div id="non-voters" class="tab-content">
+                    <div id="nonVotersContent" class="tab-panel"></div>
+                </div>
+
+                <!-- VAPR Projections -->
+                <div id="projections" class="tab-content">
+                    <div id="projectionsContent" class="tab-panel"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dashboard Overview -->
+        <section id="dashboard" class="section active">
+            <h2>Platform Overview</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-content">
+                        <h3 id="totalUsers">-</h3>
+                        <p>Total Voters</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-content">
+                        <h3 id="totalGauges">-</h3>
+                        <p>Active Gauges</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">✅</div>
+                    <div class="stat-content">
+                        <h3 id="totalVotes">-</h3>
+                        <p>Total Votes</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">⚡</div>
+                    <div class="stat-content">
+                        <h3 id="totalVoteWeight">-</h3>
+                        <p>Total Vote Weight (veAERO)</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">💰</div>
+                    <div class="stat-content">
+                        <h3 id="totalBribes">-</h3>
+                        <p>Bribe Deposits</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📈</div>
+                    <div class="stat-content">
+                        <h3 id="avgVoteWeight">-</h3>
+                        <p>Avg Vote Weight per User</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3>Top Gauges by Voting Weight</h3>
+                    <canvas id="topGaugesChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>Recent Voting Activity</h3>
+                    <canvas id="recentActivityChart"></canvas>
+                </div>
+            </div>
+
+            <div class="recent-votes">
+                <h3>Recent Votes</h3>
+                <div id="recentVotesList" class="votes-list"></div>
+            </div>
+
+            <div class="insights-section">
+                <h3>💡 Voting Insights</h3>
+                <div class="insights-grid">
+                    <div class="insight-card">
+                        <h4>Vote Power Distribution</h4>
+                        <p id="votePowerInsight">-</p>
+                    </div>
+                    <div class="insight-card">
+                        <h4>Most Active Epoch</h4>
+                        <p id="activeEpochInsight">-</p>
+                    </div>
+                    <div class="insight-card">
+                        <h4>Top Performing Gauges</h4>
+                        <p id="topGaugesInsight">-</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Top Voters -->
+        <section id="users" class="section">
+            <h2>Top Voters</h2>
+            <div class="info-banner">
+                <p>💡 <strong>Vote Power:</strong> Your voting power (veAERO) determines how much weight your votes carry. More veAERO = more influence on reward distribution.</p>
+            </div>
+            <div class="filter-bar">
+                <button class="filter-btn active" data-filter="count">By Vote Count</button>
+                <button class="filter-btn" data-filter="weight">By Vote Weight (veAERO)</button>
+                <button class="filter-btn" data-filter="recent">Most Active</button>
+            </div>
+            <div id="topVotersList" class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Address</th>
+                            <th>Vote Count</th>
+                            <th>Total Vote Weight (veAERO)</th>
+                            <th>Vote Power %</th>
+                            <th>Gauges Voted</th>
+                            <th>Latest Vote</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="topVotersTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Gauges -->
+        <section id="gauges" class="section">
+            <h2>Gauge Analytics</h2>
+            <div class="info-banner">
+                <p>💡 <strong>Reward Strategy:</strong> Pools with high volume and fees generate more rewards. Your vote weight (veAERO) determines your share of rewards at the end of each epoch (weekly).</p>
+            </div>
+            <div class="filter-bar">
+                <button class="filter-btn active" data-filter="weight">By Vote Weight</button>
+                <button class="filter-btn" data-filter="voters">By Voter Count</button>
+            </div>
+            <div id="gaugesList" class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Gauge Address</th>
+                            <th>Total Vote Weight (veAERO)</th>
+                            <th>Vote Share %</th>
+                            <th>Unique Voters</th>
+                            <th>Vote Count</th>
+                            <th>Pool</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="gaugesTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Trends -->
+        <section id="trends" class="section">
+            <h2>Voting Trends & Epoch Analysis</h2>
+            <div class="info-banner">
+                <p>📅 <strong>Epochs:</strong> Aerodrome voting operates on weekly epochs. Rewards are distributed at the end of each epoch based on vote distribution and pool performance.</p>
+            </div>
+            <div class="time-range-selector">
+                <button class="time-btn active" data-range="24h">24 Hours</button>
+                <button class="time-btn" data-range="7d">Current Epoch</button>
+                <button class="time-btn" data-range="30d">Last 4 Epochs</button>
+                <button class="time-btn" data-range="all">All Time</button>
+            </div>
+            <div class="charts-grid">
+                <div class="chart-card full-width">
+                    <h3>Voting Activity Over Time</h3>
+                    <canvas id="votingTrendsChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>Vote Direction Distribution</h3>
+                    <canvas id="voteDirectionChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>Unique Voters Over Time</h3>
+                    <canvas id="uniqueVotersChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bribes -->
+        <section id="bribes" class="section">
+            <h2>Bribe Analytics</h2>
+            <div class="info-banner">
+                <p>💰 <strong>Bribes & Rewards:</strong> Bribes are incentives paid to voters. Rewards are claimed at the end of each epoch based on vote distribution and pool performance.</p>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">📥</div>
+                    <div class="stat-content">
+                        <h3 id="totalDeposits">-</h3>
+                        <p>Total Bribe Deposits</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📤</div>
+                    <div class="stat-content">
+                        <h3 id="totalClaims">-</h3>
+                        <p>Total Rewards Claimed</p>
+                    </div>
+                </div>
+            </div>
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3>Epoch-wise Rewards Claimed & Bribes Deposited</h3>
+                    <canvas id="bribeActivityChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>Bribe Claims Over Time</h3>
+                    <canvas id="bribeClaimsChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card full-width">
+                <h3>Bribe Activity Timeline</h3>
+                <canvas id="bribeTimelineChart"></canvas>
+            </div>
+            <div id="bribesList" class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Gauge</th>
+                            <th>Token</th>
+                            <th>Amount</th>
+                            <th>Action</th>
+                            <th>Depositor/Claimer</th>
+                            <th>Epoch</th>
+                            <th>Timestamp</th>
+                            <th>Transaction</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bribesTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Search -->
+        <section id="search" class="section">
+            <h2>Search & Explore</h2>
+            <div class="search-container">
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="Search by address (user or gauge)...">
+                    <button id="searchBtn" class="btn-primary">Search</button>
+                </div>
+                <div class="search-type">
+                    <label><input type="radio" name="searchType" value="user" checked> User</label>
+                    <label><input type="radio" name="searchType" value="gauge"> Gauge</label>
+                    <label><input type="radio" name="searchType" value="transaction"> Transaction</label>
+                </div>
+            </div>
+            <div id="searchResults" class="search-results"></div>
+        </section>
+    </main>
+
+    <!-- User Profile Modal -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div id="userModalContent"></div>
+        </div>
+    </div>
+
+    <!-- Gauge Profile Modal -->
+    <div id="gaugeModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div id="gaugeModalContent"></div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <p>Powered by Envio HyperIndex | Aerodrome Voting Analytics</p>
+        </div>
+    </footer>
+
+    <script src="api.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,76 @@
+type User @entity {
+  id: ID! # user address
+  address: String!
+  createdAt: BigInt!
+  updatedAt: BigInt!
+}
+
+type Gauge @entity {
+  id: ID! # gauge address
+  address: String!
+  pool_id: String
+  totalWeight: BigInt!
+  createdAt: BigInt!
+  updatedAt: BigInt!
+}
+
+type Pool @entity {
+  id: ID! # pool/pair address
+  address: String!
+  symbol: String
+  token0: String
+  token1: String
+  createdAt: BigInt!
+  updatedAt: BigInt!
+}
+
+type Vote @entity {
+  id: ID! # ${txHash}-${logIndex}
+  user_id: String!
+  gauge_id: String!
+  weight: BigInt!
+  direction: Int! # 1 for vote, -1 for abstain/reset, 0 for neutral
+  timestamp: BigInt!
+  txHash: String!
+  blockNumber: BigInt!
+  logIndex: BigInt!
+  createdAt: BigInt!
+}
+
+type GaugeAttachment @entity {
+  id: ID! # ${txHash}-${logIndex}
+  user_id: String!
+  gauge_id: String!
+  action: String! # "attach" or "detach"
+  timestamp: BigInt!
+  txHash: String!
+  blockNumber: BigInt!
+  logIndex: BigInt!
+  createdAt: BigInt!
+}
+
+type Bribe @entity {
+  id: ID! # ${txHash}-${logIndex}
+  gauge_id: String!
+  token: String!
+  amount: BigInt!
+  depositor: String
+  claimer: String
+  action: String! # "deposit" or "claim"
+  timestamp: BigInt!
+  txHash: String!
+  blockNumber: BigInt!
+  logIndex: BigInt!
+  createdAt: BigInt!
+}
+
+type VoteAggregate @entity {
+  id: ID! # ${userAddress}-${gaugeAddress}
+  user_id: String!
+  gauge_id: String!
+  totalWeight: BigInt!
+  voteCount: BigInt!
+  latestVoteAt: BigInt!
+  createdAt: BigInt!
+  updatedAt: BigInt!
+}
